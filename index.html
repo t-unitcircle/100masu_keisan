@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100マス計算生成</title>
+<style>
+  :root {
+    --primary: #1a73e8;
+    --primary-hover: #1557b0;
+    --border: #000000;
+    --border-light: #cccccc;
+    --bg-gray: #f4f6f8;
+    --header-bg: #e8eef5;
+    --text: #222222;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    color: var(--text);
+    background-color: var(--bg-gray);
+    line-height: 1.5;
+  }
+
+  /* ナビゲーション・コントロールパネル（印刷時は非表示） */
+  .no-print {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-light);
+    padding: 16px 24px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1100px;
+    margin: 0 auto 12px auto;
+  }
+
+  .app-title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #111;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    max-width: 1100px;
+    margin: 0 auto;
+    border-bottom: 2px solid #e0e0e0;
+  }
+
+  .tab-btn {
+    padding: 8px 20px;
+    border: none;
+    background: none;
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #555;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+
+  .tab-btn:hover {
+    color: var(--primary);
+  }
+
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  /* メインコンテナ */
+  .container {
+    max-width: 1100px;
+    margin: 20px auto;
+    padding: 0 16px;
+  }
+
+  .tab-content {
+    display: none;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  /* 設定パネル */
+  .control-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+
+  .selector-section {
+    margin-bottom: 16px;
+  }
+
+  .selector-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #444;
+    margin-bottom: 8px;
+  }
+
+  .choice-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    padding: 8px 16px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.95rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .choice-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .choice-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .level-detail-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    color: #334155;
+    margin-bottom: 16px;
+  }
+
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #444;
+  }
+
+  .form-group select,
+  .form-group input {
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.95rem;
+  }
+
+  .custom-range-box {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    background: #f9fafb;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 16px;
+  }
+
+  .custom-range-box.visible {
+    display: flex;
+  }
+
+  .custom-range-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(140px, 240px));
+    gap: 12px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-secondary {
+    background: #e8eef5;
+    color: #1a73e8;
+  }
+
+  .btn-secondary:hover {
+    background: #d2e3fc;
+  }
+
+  .btn-print {
+    background: #188038;
+    color: #fff;
+    margin-left: auto;
+  }
+
+  .btn-print:hover {
+    background: #137333;
+  }
+
+  /* 印刷用シートレイアウト（画面上でもA4用紙風に表示） */
+  .print-sheet {
+    background: #fff;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto 24px auto;
+    padding: 12mm 14mm;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    position: relative;
+  }
+
+  .print-sheet.b5-sheet {
+    width: 182mm;
+    min-height: 257mm;
+    padding: 9mm 11mm;
+  }
+
+  /* 100マス計算グリッドのスタイル */
+  .sheet-header {
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 6px;
+  }
+
+  .sheet-title-row {
+    display: flex;
+    align-items: center;
+    font-size: 1.05rem;
+    margin-bottom: 4px;
+  }
+
+  .sheet-title-row span.badge {
+    display: inline-block;
+    background: #f2f2f2;
+    border: 1.5px solid #333333;
+    color: #111111;
+    padding: 2px 8px;
+    font-weight: bold;
+    margin-right: 8px;
+    font-size: 0.9rem;
+  }
+
+  .sheet-title-row span.badge.ans-badge {
+    background: #333333;
+    color: #ffffff;
+    border-color: #333333;
+  }
+
+  .sheet-sub-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+
+  .calc-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-top: 2px solid #000000;
+    border-left: 2px solid #000000;
+    table-layout: fixed;
+    margin-bottom: 14px;
+  }
+
+  .calc-table th,
+  .calc-table td {
+    border-right: 2px solid #000000;
+    border-bottom: 2px solid #000000;
+    box-shadow: inset -1px 0 0 #000000, inset 0 -1px 0 #000000;
+    text-align: center;
+    vertical-align: middle;
+    height: 14.5mm;
+    font-size: 1.25rem;
+  }
+
+  .calc-table th {
+    background-color: #f0f0f0;
+    font-weight: bold;
+  }
+
+  .calc-table th.op-cell {
+    background-color: #e0e0e0;
+    font-size: 1.5rem;
+  }
+
+  .calc-table td.ans-cell {
+    color: #111111;
+    font-weight: bold;
+    font-size: 1.1rem;
+  }
+
+  .calc-table td.ans-cell.fraction {
+    font-size: 0.95rem;
+  }
+
+  .student-info-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 0.95rem;
+  }
+
+  .info-line {
+    display: flex;
+    align-items: center;
+    padding: 2px 4px;
+  }
+
+  .info-label {
+    display: inline-block;
+    width: 4.2em;
+    text-align: justify;
+    text-align-last: justify;
+  }
+
+  .step-control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .step-input-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .admin-lock-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    border: 1px solid #ccc;
+    padding: 6px;
+    text-align: center;
+  }
+
+  .admin-table th {
+    background: #f0f4f8;
+  }
+
+  .admin-table input {
+    padding: 4px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 0.85rem;
+  }
+
+  .admin-table input.num-input {
+    width: 56px;
+    text-align: center;
+  }
+
+  .admin-table input.goal-input {
+    width: 100%;
+  }
+
+  .admin-table input.time-input {
+    width: 84px;
+    text-align: center;
+  }
+
+  .admin-table input:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+
+  .print-list-box {
+    margin-top: 16px;
+    border-top: 2px solid #e2e8f0;
+    padding-top: 14px;
+  }
+
+  .print-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .print-list-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+  }
+
+  .print-list-table th,
+  .print-list-table td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .print-list-table th {
+    background: #f1f5f9;
+    font-weight: bold;
+  }
+
+  .print-list-table input,
+  .print-list-table select {
+    max-width: 100%;
+    padding: 3px 4px;
+    font: inherit;
+    color: inherit;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+
+  .print-list-table input { width: 4em; }
+
+  .del-row-btn {
+    padding: 3px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #fff;
+    color: #b91c1c;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .del-row-btn:hover {
+    background: #fee2e2;
+    border-color: #ef4444;
+  }
+
+  .step-input-row input {
+    width: 72px;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    text-align: center;
+  }
+
+  .mini-btn {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .mini-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .roadmap-table tr.course-target td {
+    background-color: #ffffff;
+  }
+
+  .roadmap-table tr.course-excluded td {
+    background-color: #b8b8b8;
+    color: #333333;
+  }
+
+  /* 記録表シートのスタイル */
+  .record-title {
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: bold;
+    border: 2px solid #000000;
+    background: #eeeeee;
+    padding: 6px;
+    margin-bottom: 8px;
+  }
+
+  .record-student-row {
+    display: flex;
+    justify-content: flex-start;
+    gap: 48px;
+    align-items: center;
+    border: 1.5px solid #000000;
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+
+
+
+  .record-rule {
+    background: #f8f8f8;
+    border: 1px solid #000000;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    margin-bottom: 10px;
+  }
+
+  .section-bar {
+    background: #333333;
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: bold;
+    padding: 4px 10px;
+    margin-bottom: 4px;
+  }
+
+  .roadmap-table,
+  .log-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-top: 2px solid #000000;
+    border-left: 2px solid #000000;
+    box-shadow: inset 1px 0 0 #000000, inset 0 1px 0 #000000;
+    font-size: 0.78rem;
+    margin-bottom: 12px;
+  }
+
+  .roadmap-table th,
+  .roadmap-table td,
+  .log-table th,
+  .log-table td {
+    border-right: 2px solid #000000;
+    border-bottom: 2px solid #000000;
+    box-shadow: inset -1px 0 0 #000000, inset 0 -1px 0 #000000;
+    padding: 3.5px 5px;
+    text-align: center;
+  }
+
+  .roadmap-table th,
+  .log-table th {
+    background: #eeeeee;
+    font-weight: bold;
+  }
+
+  .roadmap-table td.left {
+    text-align: left;
+  }
+
+  .log-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .log-table-extended th,
+  .log-table-extended td {
+    padding: 3.5px 5px;
+  }
+
+  #tab-record .record-title {
+    font-size: 1.05rem;
+    padding: 3px 6px;
+    margin-bottom: 5px;
+  }
+
+  #tab-record .record-student-row {
+    padding: 3px 8px;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+  }
+
+  #tab-record .record-rule {
+    padding: 3px 7px;
+    font-size: 0.72rem;
+    margin-bottom: 5px;
+  }
+
+  #tab-record .section-bar {
+    font-size: 0.75rem;
+    padding: 2.5px 7px;
+    margin-bottom: 3px;
+  }
+
+  #tab-record .roadmap-table,
+  #tab-record .log-table {
+    font-size: 0.68rem;
+    margin-bottom: 6px;
+  }
+
+  #tab-record .roadmap-table th,
+  #tab-record .roadmap-table td {
+    padding: 1.5px 2.5px;
+  }
+
+  #tab-record .log-table th,
+  #tab-record .log-table td {
+    padding: 1.5px 2.5px;
+  }
+
+  #tab-record .log-table-extended th,
+  #tab-record .log-table-extended td {
+    padding: 2.1px 2.5px;
+  }
+
+  /* ガイド・設定一覧タブ */
+  .guide-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  .guide-card h2 {
+    font-size: 1.15rem;
+    border-left: 4px solid var(--primary);
+    padding-left: 10px;
+    margin: 20px 0 10px 0;
+  }
+
+  .guide-card h2:first-child {
+    margin-top: 0;
+  }
+
+  .guide-card ul, .guide-card ol {
+    padding-left: 22px;
+    margin-bottom: 12px;
+  }
+
+  .guide-card li {
+    margin-bottom: 6px;
+  }
+
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-top: 10px;
+  }
+
+  .spec-table th, .spec-table td {
+    border: 1px solid #ccc;
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .spec-table th {
+    background: #f0f4f8;
+  }
+
+  .spec-table td.left {
+    text-align: left;
+  }
+
+  #tab-guide details {
+    border-top: 1px solid #dce4eb;
+  }
+  #tab-guide summary {
+    padding: 10px 4px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #tab-guide summary::marker {
+    color: var(--primary);
+  }
+  #tab-guide summary:hover, #tab-guide details[open] > summary {
+    color: var(--primary-hover);
+  }
+  #tab-guide details p, #tab-guide details ul, #tab-guide details ol {
+    margin: 0 8px 12px 18px;
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+  #tab-guide .level-scroll {
+    overflow-x: auto;
+  }
+  #tab-guide .spec-table {
+    min-width: 780px;
+    margin-top: 0;
+  }
+  #tab-guide .spec-table th {
+    white-space: nowrap;
+  }
+
+  /* 印刷メディアクエリ */
+  @media print {
+    body {
+      background: #fff;
+    }
+    .no-print, .control-card {
+      display: none !important;
+    }
+    .container {
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    .print-sheet {
+      box-shadow: none;
+      margin: 0;
+      width: 100%;
+      min-height: auto;
+      padding: 6mm 8mm;
+      page-break-after: always;
+    }
+    .print-sheet:last-child {
+      page-break-after: auto;
+    }
+    .print-sheet.b5-sheet {
+      page: record-b5;
+      padding: 5mm 7mm;
+    }
+    body.print-single-record .print-sheet {
+      display: none !important;
+    }
+    body.print-single-record .print-sheet.print-target-sheet {
+      display: block !important;
+    }
+    .section-bar,
+    .sheet-title-row span.badge.ans-badge,
+    .calc-table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+      border-top: 2px solid #000000 !important;
+      border-left: 2px solid #000000 !important;
+      box-shadow: inset 1px 0 0 #000000, inset 0 1px 0 #000000 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .calc-table th,
+    .calc-table td {
+      border-right: 2px solid #000000 !important;
+      border-bottom: 2px solid #000000 !important;
+      box-shadow: inset -1px 0 0 #000000, inset 0 -1px 0 #000000 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .calc-table th,
+    .calc-table th.op-cell,
+    .record-title,
+    .roadmap-table th,
+    .roadmap-table tr.course-target td,
+    .roadmap-table tr.course-excluded td,
+    .log-table th {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 6mm;
+    }
+    @page record-b5 {
+      size: B5 portrait;
+      margin: 5mm;
+    }
+  }
+
+  /* 式計算（30問・A4縦）シートのスタイル */
+  .formula-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 24px;
+    margin-bottom: 12px;
+  }
+
+  .formula-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .formula-item {
+    display: flex;
+    align-items: center;
+    height: 13.5mm;
+    border-bottom: 1px dashed #bbbbbb;
+    font-size: 1.25rem;
+    padding: 0 4px;
+  }
+
+  .formula-num {
+    display: inline-block;
+    width: 2.4em;
+    font-size: 0.95rem;
+    color: #444444;
+    flex-shrink: 0;
+  }
+
+  .formula-expr {
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .formula-ans {
+    margin-left: 6px;
+    font-weight: bold;
+    color: #111111;
+  }
+
+  .formula-ans.fraction {
+    font-size: 1.05rem;
+  }
+  #tab-guide .spec-table { table-layout:fixed; min-width:820px }
+  #tab-record .roadmap-table {table-layout:fixed}
+  #tab-record .roadmap-table td.left {letter-spacing:-.015em}
+  @media screen {#record-sheet-1 {overflow-x:auto} #tab-record .roadmap-table {min-width:615px}}
+</style>
+<style>
+  #tour-start {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--primary);
+    border-color: var(--primary);
+    background: white;
+  }
+  .app-header:has(#tour-start) { position: relative; }
+  #tour-shade, #tour-panel { display: none; }
+  @media screen {
+    body.tour-running #tour-shade {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(10, 20, 38, .72);
+    }
+    body.tour-running .tour-focus {
+      position: relative;
+      z-index: 111;
+      background: white;
+      border-radius: 4px;
+      box-shadow: 0 0 0 7px white, 0 0 0 10px #73b5ff;
+    }
+    body.tour-running #tour-shade.moving {
+      inset: auto;
+      z-index: 111;
+      background: transparent;
+      border-radius: 4px;
+      pointer-events: none;
+      box-shadow: 0 0 0 7px white, 0 0 0 10px #73b5ff,
+                  0 0 0 200vmax rgba(10, 20, 38, .72);
+    }
+    body.tour-running:has(#tour-shade.moving) .tour-focus {
+      z-index: 109;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    body.tour-running #tour-panel {
+      display: block;
+      position: fixed;
+      z-index: 112;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(490px, 94vw);
+      max-height: 46vh;
+      overflow: auto;
+      background: white;
+      box-shadow: 0 5px 28px #0003;
+      border-radius: 12px;
+      padding: 16px 20px;
+      color: #172943;
+    }
+    #tour-panel header, #tour-panel footer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #tour-panel header { justify-content: space-between; }
+    #tour-progress { color: #1557b0; font-weight: bold; font-size: .9rem; }
+    #tour-panel progress { width: 100%; height: 8px; accent-color: var(--primary); }
+    #tour-text { margin: 6px 0 14px; font-size: .94rem; }
+    #tour-end { margin-left: auto; }
+    #tour-panel button:disabled { opacity: .45; cursor: default; }
+    #tour-next { background: var(--primary); color: white; border-color: var(--primary); }
+    @media (max-height: 550px), (max-width: 480px) {
+      body.tour-running #tour-panel { bottom: 6px; padding: 8px 10px; }
+      #tour-panel footer { gap: 4px; }
+      #tour-panel button { padding: 5px 6px; }
+    }
+  }
+  .choice-btn:disabled {cursor:not-allowed;background:#e5e7eb;color:#737982;border-color:#d1d5db}
+  #mode-note {align-self:center;color:#536378;font-size:.85rem}
+  #tab-record .roadmap-table td {padding:1px 2px;font-size:10px;line-height:1.25}
+  #tab-record .roadmap-table th {font-size:10px}
+  .sheet-sub-row {flex-wrap:wrap}
+  @media(max-width:620px){.guide-card{overflow-x:auto}.control-card{min-width:0}}
+
+  #tab-guide .spec-table { table-layout:fixed; min-width:820px }
+  #tab-record .roadmap-table {table-layout:fixed}
+  #tab-record .roadmap-table td.left {letter-spacing:-.015em}
+  @media screen {#record-sheet-1 {overflow-x:auto} #tab-record .roadmap-table {min-width:615px}}
+</style>
+</head>
+<body>
+
+<div class="no-print">
+  <div class="app-header">
+    <div class="app-title">100マス計算生成</div>
+    <button type="button" class="mini-btn" id="tour-start">ガイド開始</button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('generator', this)">問題作成・印刷</button>
+
+    <button class="tab-btn" onclick="switchTab('record', this)">記録表（合格チェックシート）</button>
+    <button class="tab-btn" onclick="switchTab('guide', this)">レベル一覧・指導ガイド</button>
+    <button class="tab-btn" onclick="switchTab('admin', this)">管理者設定</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- タブ1: 問題作成・印刷 -->
+  <div id="tab-generator" class="tab-content active">
+    <div class="control-card">
+      <!-- 演算子ボタン選択 -->
+      <div class="selector-section">
+        <span class="selector-label">1. 演算子を選択</span>
+        <div class="choice-btn-group" id="op-btn-group">
+          <button type="button" class="choice-btn active" data-op="＋" onclick="selectOp('＋')">足し算</button>
+          <button type="button" class="choice-btn" data-op="ー" onclick="selectOp('ー')">引き算</button>
+          <button type="button" class="choice-btn" data-op="×" onclick="selectOp('×')">掛け算</button>
+          <button type="button" class="choice-btn" data-op="÷" onclick="selectOp('÷')">割り算</button>
+          <button type="button" class="choice-btn" data-op="約分" onclick="selectOp('約分')">約分</button>
+          <button type="button" class="choice-btn" data-op="カスタム" onclick="selectOp('カスタム')">カスタム</button>
+        </div>
+      </div>
+
+      <!-- レベルボタン選択 -->
+      <div class="selector-section" id="level-selector-section">
+        <span class="selector-label">2. レベルを選択</span>
+        <div class="choice-btn-group" id="level-btn-group"></div>
+      </div>
+
+
+
+      <!-- カスタム設定欄 -->
+      <div id="custom-range-box" class="custom-range-box">
+        <div class="custom-range-row">
+          <div class="form-group">
+            <label for="custom-op">演算子</label>
+            <select id="custom-op" onchange="generateSheets()">
+              <option value="＋">＋</option>
+              <option value="ー">ー</option>
+              <option value="×">×</option>
+              <option value="÷">÷</option>
+            </select>
+          </div>
+        </div>
+        <div class="custom-range-row">
+          <div class="form-group">
+            <label for="row-min">行最小値</label>
+            <input type="number" id="row-min" value="1" min="1" max="999" onchange="generateSheets()">
+          </div>
+          <div class="form-group">
+            <label for="row-max">行最大値</label>
+            <input type="number" id="row-max" value="10" min="1" max="999" onchange="generateSheets()">
+          </div>
+        </div>
+        <div class="custom-range-row">
+          <div class="form-group">
+            <label for="col-min">列最小値</label>
+            <input type="number" id="col-min" value="1" min="1" max="999" onchange="generateSheets()">
+          </div>
+          <div class="form-group">
+            <label for="col-max">列最大値</label>
+            <input type="number" id="col-max" value="10" min="1" max="999" onchange="generateSheets()">
+          </div>
+        </div>
+      </div>
+
+      <div id="mode-selector" class="selector-section">
+        <span class="selector-label">3. 出題形式を選択</span>
+        <div class="choice-btn-group">
+          <button type="button" class="choice-btn active" id="grid-mode" onclick="changeMode(false)">100マス</button>
+          <button type="button" class="choice-btn" id="formula-mode" onclick="changeMode(true)">式計算（30問）</button>
+          <span id="mode-note"></span>
+        </div>
+      </div>
+      <div class="level-detail-box" id="level-detail-box"></div>
+      <!-- 4. 作成パターン数 -->
+      <div class="selector-section">
+        <label class="selector-label" for="set-count">4. 作成パターン数</label>
+        <div class="step-control-group">
+          <div class="step-input-row">
+            <button type="button" class="mini-btn" onclick="adjustCount('set-count', -1)">-1</button>
+            <input type="number" id="set-count" value="1" min="1" max="30" onchange="generateSheets()">
+            <button type="button" class="mini-btn" onclick="adjustCount('set-count', 1)">+1</button>
+          </div>
+          <div class="step-input-row">
+            <button type="button" class="mini-btn" onclick="setCountValue('set-count', 1)">1パターン</button>
+            <button type="button" class="mini-btn" onclick="setCountValue('set-count', 3)">3パターン</button>
+            <button type="button" class="mini-btn" onclick="setCountValue('set-count', 5)">5パターン</button>
+            <button type="button" class="mini-btn" onclick="setCountValue('set-count', 10)">10パターン</button>
+            <button type="button" class="mini-btn" onclick="setCountValue('set-count', 20)">20パターン</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 解答表示・リスト追加 -->
+      <div class="control-grid">
+        <div class="form-group">
+          <label for="answer-mode">解答の表示</label>
+          <select id="answer-mode" onchange="generateSheets()">
+            <option value="with-answer" selected>問題と解答を交互に出力</option>
+            <option value="two-problems-one-answer">問題2部と解答1部を出力</option>
+            <option value="problem-only">問題のみ出力</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn-secondary" onclick="addToPrintList()">＋ 印刷リスト（1セット）に追加</button>
+      </div>
+
+      <!-- 印刷リスト（1セット構成） -->
+      <div class="print-list-box">
+        <div class="print-list-header">
+          <span class="selector-label" style="margin-bottom: 0;">印刷リスト（登録した内容をまとめて1セットとします）</span>
+          <button type="button" class="mini-btn" id="clear-list-btn" onclick="clearPrintList()" style="display: none;">リストを空にする</button>
+        </div>
+        <div id="print-list-container"></div>
+      </div>
+
+      <!-- 5. 作成部数（最後に回す） -->
+      <div class="selector-section" style="margin-top: 16px;">
+        <label class="selector-label" for="copy-count">5. 作成部数（1セットを何周印刷するか）</label>
+        <div class="step-control-group">
+          <div class="step-input-row">
+            <button type="button" class="mini-btn" onclick="adjustSharedCopyCount(-1)">-1</button>
+            <input type="number" id="copy-count" value="1" min="1" max="50" onchange="syncCopyCountFrom('copy-count')">
+            <button type="button" class="mini-btn" onclick="adjustSharedCopyCount(1)">+1</button>
+          </div>
+          <div class="step-input-row">
+            <button type="button" class="mini-btn" onclick="setSharedCopyCount(1)">1部</button>
+            <button type="button" class="mini-btn" onclick="setSharedCopyCount(3)">3部</button>
+            <button type="button" class="mini-btn" onclick="setSharedCopyCount(5)">5部</button>
+            <button type="button" class="mini-btn" onclick="setSharedCopyCount(10)">10部</button>
+            <button type="button" class="mini-btn" onclick="setSharedCopyCount(20)">20部</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <span id="total-pages-info" style="font-size: 0.9rem; font-weight: bold; color: #334155;"></span>
+        <button class="btn btn-print" onclick="window.print()">このページを印刷（A4）</button>
+      </div>
+    </div>
+
+    <div id="sheets-container"></div>
+  </div>
+
+
+  <!-- タブ2: 記録表 -->
+  <div id="tab-record" class="tab-content">
+    <div class="control-card">
+      <div class="selector-section" style="margin-bottom: 12px;">
+        <span class="selector-label">目標コース選択（対象レベルを白、対象外をグレーで表示します）</span>
+        <div class="choice-btn-group">
+          <button type="button" class="choice-btn course-select-btn" data-course="小学生" onclick="selectCourse('小学生')">小学生</button>
+          <button type="button" class="choice-btn course-select-btn" data-course="中１" onclick="selectCourse('中１')">中１</button>
+          <button type="button" class="choice-btn course-select-btn" data-course="中２" onclick="selectCourse('中２')">中２</button>
+          <button type="button" class="choice-btn course-select-btn" data-course="中３" onclick="selectCourse('中３')">中３</button>
+        </div>
+      </div>
+      <div class="selector-section" style="margin-bottom: 0;">
+        <span class="selector-label">印刷（B5）</span>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary" onclick="printSingleRecordSheet('record-sheet-1')">1枚目のみ印刷（全20レベル進捗＋No.1〜20）</button>
+          <button type="button" class="btn btn-secondary" onclick="printSingleRecordSheet('record-sheet-2')">2枚目のみ印刷（No.21〜80）</button>
+          <button type="button" class="btn btn-secondary" onclick="printSingleRecordSheet('record-sheet-3')">3枚目のみ印刷（No.81〜140）</button>
+          <button type="button" class="btn btn-print" onclick="printAllRecordSheets()">3枚まとめて印刷（B5）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- シート1: ロードマップ ＋ No.1〜30 -->
+    <div id="record-sheet-1" class="print-sheet b5-sheet">
+      <div class="record-title">100マス計算 トレーニング記録表（合格チェックシート）</div>
+      <div class="record-student-row">
+        <div>学年：　　　年</div>
+        <div>氏名：　　　　　　　　　　　　</div>
+      </div>
+      <div class="record-rule">
+        【クリア基準】 目標タイム以内 ＆ 満点で合格！ 合格したら次のレベルへ進もう。
+      </div>
+
+      <div class="section-bar">全20レベル 進捗チェック　（割り算・約分3は30問、他は100マス）</div>
+      <table class="roadmap-table">
+        <thead>
+          <tr>
+            <th style="width: 5%;">演算</th>
+            <th style="width: 6.5%;">レベル</th>
+            <th style="width: 52%;">目的（ねらい）</th>
+            <th style="width: 10%;">目標タイム</th>
+            <th style="width: 8%;">合格日</th>
+            <th style="width: 10.5%; white-space: nowrap;">ベスト記録</th>
+            <th style="width: 8%;">確認印</th>
+          </tr>
+        </thead>
+        <tbody id="roadmap-tbody"></tbody>
+      </table>
+
+      <div class="section-bar">トレーニング記録（No.1 〜 No.20）</div>
+      <div class="log-grid">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th style="width: 10%;">No.</th>
+              <th style="width: 18%;">日付</th>
+              <th style="width: 14%;">レベル</th>
+              <th style="width: 14%;">点数</th>
+              <th style="width: 29%;">タイム</th>
+              <th style="width: 15%;">確認印</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody-1-10"></tbody>
+        </table>
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th style="width: 10%;">No.</th>
+              <th style="width: 18%;">日付</th>
+              <th style="width: 14%;">レベル</th>
+              <th style="width: 14%;">点数</th>
+              <th style="width: 29%;">タイム</th>
+              <th style="width: 15%;">確認印</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody-11-20"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- シート2: No.21〜80 -->
+    <div id="record-sheet-2" class="print-sheet b5-sheet">
+      <div class="record-title">100マス計算 トレーニング記録表（No.21 〜 No.80）</div>
+      <div class="record-student-row">
+        <div>学年：　　　年</div>
+        <div>氏名：　　　　　　　　　　　　</div>
+      </div>
+
+      <div class="section-bar">トレーニング記録（No.21 〜 No.80）</div>
+      <div class="log-grid">
+        <table class="log-table log-table-extended">
+          <thead>
+            <tr>
+              <th style="width: 11%;">No.</th>
+              <th style="width: 18%;">日付</th>
+              <th style="width: 14%;">レベル</th>
+              <th style="width: 14%;">点数</th>
+              <th style="width: 28%;">タイム</th>
+              <th style="width: 15%;">確認印</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody-21-50"></tbody>
+        </table>
+        <table class="log-table log-table-extended">
+          <thead>
+            <tr>
+              <th style="width: 11%;">No.</th>
+              <th style="width: 18%;">日付</th>
+              <th style="width: 14%;">レベル</th>
+              <th style="width: 14%;">点数</th>
+              <th style="width: 28%;">タイム</th>
+              <th style="width: 15%;">確認印</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody-51-80"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- シート3: No.81〜140 -->
+    <div id="record-sheet-3" class="print-sheet b5-sheet">
+      <div class="record-title">100マス計算 トレーニング記録表（No.81 〜 No.140）</div>
+      <div class="record-student-row">
+        <div>学年：　　　年</div>
+        <div>氏名：　　　　　　　　　　　　</div>
+      </div>
+
+      <div class="section-bar">トレーニング記録（No.81 〜 No.140）</div>
+      <div class="log-grid">
+        <table class="log-table log-table-extended">
+          <thead>
+            <tr>
+              <th style="width: 11%;">No.</th>
+              <th style="width: 18%;">日付</th>
+              <th style="width: 14%;">レベル</th>
+              <th style="width: 14%;">点数</th>
+              <th style="width: 28%;">タイム</th>
+              <th style="width: 15%;">確認印</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody-81-110"></tbody>
+        </table>
+        <table class="log-table log-table-extended">
+          <thead>
+            <tr>
+              <th style="width: 11%;">No.</th>
+              <th style="width: 18%;">日付</th>
+              <th style="width: 14%;">レベル</th>
+              <th style="width: 14%;">点数</th>
+              <th style="width: 28%;">タイム</th>
+              <th style="width: 15%;">確認印</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody-111-140"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- タブ3: レベル一覧・使い方 -->
+  <div id="tab-guide" class="tab-content">
+    <div class="guide-card">
+      <h2>講師向け指導ガイド</h2>
+      <details>
+        <summary>トレーニングの目的</summary>
+        <p>四則演算と約分をすばやく正確に処理できるようにして、文章題で式を立てたり、解き方を考えたりする余裕をつくる。練習の前に、生徒にも「テストで計算にかかる時間を減らして、考える問題に時間を使えるようにしよう」と伝える。</p>
+      </details>
+      <details>
+        <summary>式計算（30問）と100マス計算の使い分け</summary>
+        <ul>
+          <li><strong>式計算（30問）で手順を身につける。</strong>繰り上がりなど、練習したい計算に集中できる。小5・小6の導入時や、マス目を追うのが負担になる生徒にも向いている。</li>
+          <li><strong>100マス計算で自動化する。</strong>手順を理解した生徒が、100問続けても速さと正確さを保てるように練習する。</li>
+          <li>100マスで<strong>目標タイムの1.5倍以上</strong>かかる場合や、ミスが続く場合は、同じレベルの式計算（30問）を使う。式計算（30問）に合格したら、同じレベルの100マスに挑戦する。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>授業での進め方と合格基準</summary>
+        <ol>
+          <li>授業で定期的に実施する。宿題や自習にも使える。</li>
+          <li>採点後は、日付・レベル・点数・タイムを記録表の「トレーニング記録」に記入する。</li>
+          <li><strong>目標タイム以内かつ満点</strong>で合格とする。式計算（30問）は30点、100マスは100点満点とする。基本形式（式計算専用のレベルは30問、それ以外は100マス）に合格したら「進捗チェック」に合格日とベスト記録を記入し、次のレベルへ進む。</li>
+        </ol>
+        <p>割り算の全レベルと約分レベル3は式計算（30問）専用とする。割り算はすべて割り切れ、除数ごとに3〜4問を出題する。</p>
+        <p>約分レベル1は2数の最大公約数を書く。互いに素なら1とする。レベル2・3は左の数を上の数で割り（式では左÷右）、整数か既約分数で答える。できるだけ大きな公約数を見つけるよう促す。</p>
+      </details>
+      <details>
+        <summary>計算の工夫と、伸び悩んだときの声かけ</summary>
+        <ul>
+          <li>なるべく筆算に頼らず、計算しやすい数に分けたり、切りのよい数にしてから調整したりする方法を試す。例えば、38＋19 は 38＋20−1 と計算できる。</li>
+          <li>速く正確に解けて、テストでその式だけが出ても使える方法なら、生徒自身の工夫を尊重する。</li>
+          <li>タイムが縮まらないときや同じミスが続くときは、「この問題はどうやって計算した？」と聞き、手が止まるところを一緒に確認する。19×8 なら、10×8＋9×8 と 20×8−8 を試して、計算しやすい方を選んでもらう。</li>
+          <li>合格前でも、前回より速くなったことや、初めて満点を取れたことを具体的に伝える。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>プリントの作成・印刷と管理者設定</summary>
+        <ol>
+          <li>「問題作成・印刷」タブを開く。初めて使うときは、右上の「ガイド開始」で8段階の操作を確認できる。</li>
+          <li>演算子・レベル・出題形式を選ぶ。範囲を自分で指定するときは「カスタム」を選ぶ。</li>
+          <li><strong>作成パターン数</strong>で異なる問題を何種類作るかを決め、「解答の表示」を選ぶ。「問題2部と解答1部」なら、講師と生徒が同じ問題に挑戦できる。</li>
+          <li>複数の教材をまとめるには、教材ごとに「＋ 印刷リスト（1セット）に追加」を押す。登録内容が<strong>1セット</strong>になる。パターン数と解答形式はリスト上で変更できる。リストに登録があるときは、登録した内容だけが印刷される。</li>
+          <li><strong>作成部数</strong>で同じセットを何部印刷するかを決める。合計枚数を確認し、「このページを印刷（A4）」を押す。</li>
+        </ol>
+        <p><strong>記録表（B5）</strong>　目標コースを選ぶと対象外のレベルがグレーになる。1枚目は進捗チェックとNo.1〜20、2枚目はNo.21〜80、3枚目はNo.81〜140を記録する。必要なページだけでも、3枚まとめても印刷できる。</p>
+        <p><strong>管理者設定</strong>　ロックを解除すると、全20レベルの目的・目標タイムと一部の数値範囲を変更できる。設定はブラウザに自動保存される。編集後は再度ロックする。</p>
+      </details>
+      <details open>
+        <summary>全レベル一覧と目標タイム</summary>
+        <p><strong>「覚える」</strong>は式を見てすぐに答える練習、<strong>「できるようにする」</strong>は覚えた計算を組み合わせて速く正確に解く練習を指す。</p>
+        <div class="level-scroll">
+          <table class="spec-table">
+            <colgroup><col style="width:8%"><col style="width:8%"><col span="2" style="width:12%"><col><col style="width:15%"><col style="width:13%"></colgroup>
+            <thead>
+              <tr>
+                <th>レベル</th>
+                <th>演算子</th>
+                <th>行範囲</th>
+                <th>列範囲</th>
+                <th>目的（ねらい）</th>
+                <th>100マス目標</th>
+                <th>30問目標</th>
+              </tr>
+            </thead>
+            <tbody id="spec-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- タブ4: 管理者設定 -->
+  <div id="tab-admin" class="tab-content">
+    <div class="guide-card">
+      <div class="admin-lock-bar">
+        <div>
+          <strong id="admin-lock-status">状態：ロック中（編集するにはロックを解除してください）</strong>
+        </div>
+        <button type="button" class="btn btn-primary" id="admin-lock-btn" onclick="toggleAdminLock()">ロックを解除する</button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: #555; margin-bottom: 12px;">
+        九九の逆演算と約分は出題範囲が固定です。全レベルの目的・目標タイムを編集できます。割り算と約分レベル3は30問の時間を入力します。他のレベルは100マスの時間を入力すると、30問の時間を40％換算し、10秒単位で切り上げます。変更内容はブラウザに自動保存され、問題生成・記録表・レベル一覧にすぐ反映されます。
+      </p>
+
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th style="width: 8%;">演算</th>
+            <th style="width: 7%;">レベル</th>
+            <th style="width: 15%;">行範囲（最小〜最大）</th>
+            <th style="width: 15%;">列範囲（最小〜最大）</th>
+            <th style="width: 41%;">目的（ねらい）</th>
+            <th style="width: 14%;">目標タイム</th>
+          </tr>
+        </thead>
+        <tbody id="admin-tbody"></tbody>
+      </table>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn-secondary" id="admin-reset-btn" onclick="resetAdminLevels()" disabled>初期設定に戻す</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_LEVELS = [
+    {"id": "＋1", "op": "＋", "levelNum": "1", "rowMin": 1, "rowMax": 9, "colMin": 1, "colMax": 9, "time": "1分30秒", "goal": "1桁同士の足し算の答えを覚える", "isDirectFormulaTime": false},
+    {"id": "＋2", "op": "＋", "levelNum": "2", "rowMin": 11, "rowMax": 89, "colMin": 2, "colMax": 9, "time": "2分00秒", "goal": "一の位からの繰り上がりを処理できるようにする", "isDirectFormulaTime": false},
+    {"id": "＋3", "op": "＋", "levelNum": "3", "rowMin": 12, "rowMax": 49, "colMin": 12, "colMax": 49, "time": "3分10秒", "goal": "2桁同士の足し算を暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "＋4", "op": "＋", "levelNum": "4", "rowMin": 12, "rowMax": 99, "colMin": 12, "colMax": 99, "time": "3分40秒", "goal": "百の位への繰り上がりを処理できるようにする", "isDirectFormulaTime": false},
+    {"id": "ー1", "op": "ー", "levelNum": "1", "rowMin": 10, "rowMax": 18, "colMin": 2, "colMax": 9, "time": "1分40秒", "goal": "繰り下がりのある引き算の答えを覚える", "isDirectFormulaTime": false},
+    {"id": "ー2", "op": "ー", "levelNum": "2", "rowMin": 11, "rowMax": 99, "colMin": 2, "colMax": 9, "time": "2分10秒", "goal": "2桁から1桁を引く計算を暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "ー3", "op": "ー", "levelNum": "3", "rowMin": 50, "rowMax": 99, "colMin": 11, "colMax": 49, "time": "3分30秒", "goal": "2桁同士の引き算を暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "ー4", "op": "ー", "levelNum": "4", "rowMin": 1, "rowMax": 9, "colMin": 1, "colMax": 9, "time": "1分30秒", "goal": "1桁同士の引き算で負になる答えを覚える", "isDirectFormulaTime": false},
+    {"id": "ー5", "op": "ー", "levelNum": "5", "rowMin": 2, "rowMax": 29, "colMin": 2, "colMax": 29, "time": "2分40秒", "goal": "差の符号を判断し、繰り下がりを処理できるようにする", "isDirectFormulaTime": false},
+    {"id": "ー6", "op": "ー", "levelNum": "6", "rowMin": 11, "rowMax": 99, "colMin": 11, "colMax": 99, "time": "4分00秒", "goal": "差の符号を判断し、2桁同士の引き算を暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "×1", "op": "×", "levelNum": "1", "rowMin": 1, "rowMax": 9, "colMin": 1, "colMax": 9, "time": "1分30秒", "goal": "九九を覚える", "isDirectFormulaTime": false},
+    {"id": "×2", "op": "×", "levelNum": "2", "rowMin": 12, "rowMax": 19, "colMin": 2, "colMax": 9, "time": "3分50秒", "goal": "九九と足し算を組み合わせて暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "×3", "op": "×", "levelNum": "3", "rowMin": 21, "rowMax": 39, "colMin": 2, "colMax": 11, "time": "5分30秒", "goal": "九九を複数回使って暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "×4", "op": "×", "levelNum": "4", "rowMin": 11, "rowMax": 19, "colMin": 11, "colMax": 19, "time": "5分50秒", "goal": "分配法則を使って暗算できるようにする", "isDirectFormulaTime": false},
+    {"id": "÷1", "op": "÷", "levelNum": "1", "rowMin": 4, "rowMax": 81, "colMin": 2, "colMax": 9, "time": "40秒", "goal": "九九の逆演算を覚える", "isDirectFormulaTime": true},
+    {"id": "÷2", "op": "÷", "levelNum": "2", "rowMin": 10, "rowMax": 99, "colMin": 2, "colMax": 9, "time": "1分30秒", "goal": "2桁の数を分けて割り算を暗算できるようにする", "isDirectFormulaTime": true},
+    {"id": "÷3", "op": "÷", "levelNum": "3", "rowMin": 100, "rowMax": 199, "colMin": 2, "colMax": 9, "time": "2分00秒", "goal": "3桁の数を分けて割り算を暗算できるようにする", "isDirectFormulaTime": true},
+    {"id": "約分1", "op": "約分", "levelNum": "1", "rowMin": 4, "rowMax": 81, "colMin": 4, "colMax": 81, "time": "3分30秒", "goal": "九九の積同士の最大公約数をすぐに判断できるようにする", "isDirectFormulaTime": false},
+    {"id": "約分2", "op": "約分", "levelNum": "2", "rowMin": 4, "rowMax": 81, "colMin": 4, "colMax": 81, "time": "5分50秒", "goal": "九九の積で作った分数を素早く約分できるようにする", "isDirectFormulaTime": false},
+    {"id": "約分3", "op": "約分", "levelNum": "3", "rowMin": 4, "rowMax": 81, "colMin": 10, "colMax": 150, "time": "3分10秒", "goal": "既約か判断し、大きな公約数で約分できるようにする", "isDirectFormulaTime": true}];
+  const STORAGE_KEY='100masu_levels_v41';
+  const KANGO_OP_NAMES = { "＋": "加法", "ー": "減法", "×": "乗法", "÷": "除法" };
+  let isAdminLocked = true;
+
+
+  function loadLevels() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === DEFAULT_LEVELS.length) {
+
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+  }
+
+  function saveLevels() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(LEVELS));
+    } catch (e) {}
+  }
+
+  let LEVELS = loadLevels();
+
+  let selectedOp = "＋";
+  let selectedLevelId = "＋1";
+  let selectedCourse = "";
+  let printQueue = [];
+
+  let formulaMode=false;
+  function syncFormat(request) {
+    const level=LEVELS.find(l=>l.id===selectedLevelId);
+    const forced=!!(level && level.isDirectFormulaTime);
+    formulaMode=forced || request===true;
+    const grid=document.getElementById('grid-mode'), form=document.getElementById('formula-mode');
+    grid.disabled=forced;
+    [grid,form].forEach((b,i)=>{
+      const on=!!i===formulaMode;
+      b.classList.toggle('active',on); b.setAttribute('aria-pressed',String(on));
+    });
+    document.getElementById('mode-note').textContent=forced?'このレベルは30問専用です。':'';
+  }
+  function changeMode(form){syncFormat(form); updateLevelDetail();generateSheets()}
+  function shuffle(a){
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+  function divisionPairs(l){
+    const divisors=[];
+    for(let d=l.colMin;d<=l.colMax;d++){
+      const pool=[];
+      for(let q=Math.max(l.id==='÷1'?2:1,Math.ceil(l.rowMin/d));q*d<=l.rowMax && (l.id!=='÷1'||q<=9);q++)pool.push([d*q,d]);
+      divisors.push(shuffle(pool));
+    }
+    const k=Math.floor(30/divisors.length),extra=30%divisors.length;
+    if(divisors.some(p=>p.length<k)||divisors.filter(p=>p.length>k).length<extra)return null;
+    const plus=shuffle(divisors.filter(p=>p.length>k)).slice(0,extra);
+    return shuffle(divisors.reduce((out,p)=>out.concat(p.slice(0,k+Number(plus.includes(p)))),[]));
+  }
+  const products=[];
+  for(let i=2;i<=9;i++)for(let j=i;j<=9;j++)if(!products.includes(i*j))products.push(i*j);
+  function category(a,b){
+    const d=gcd(a,b);
+    if(d===1)return 0;
+    if(d===Math.min(a,b))return 3;
+    if([2,3,5,7].includes(d))return 1;
+    return 2;
+  }
+  const targets={'約分1':[25,35,25,15],'約分2':[20,30,35,15]};
+  const types={};
+  for(const a of products){
+    types[a]={};
+    for(const b of products)types[a][b]=category(a,b);
+  }
+  function fractionAxes(id){
+    const t=targets[id];
+    for(let n=0;n<1500;n++){
+      const values=shuffle(products.slice()), counts=[0,0,0,0];
+      for(let i=0;i<10;i++)for(let j=10;j<20;j++)counts[types[values[i]][values[j]]]++;
+      if(counts.every((v,k)=>Math.abs(v-t[k])<=5))return [values.slice(0,10),values.slice(10,20)];
+    }
+    // Verified fallback sets, with shuffled axes.
+    const axes=id==='約分1'?[[28,24,27,20,40,15,10,54,9,12],[30,45,16,6,25,35,72,81,8,56]]:
+      [[45,8,56,40,54,35,72,18,36,63],[9,10,14,12,24,64,81,42,28,27]];
+    return shuffle(axes.map(shuffle));
+  }
+  function fractionPairs(id){
+    let out=[];
+    if(id==='約分3'){
+      const pools=Array.from({length:5},()=>[[],[]]);
+      for(let b=10;b<=150;b++){
+        if(products.includes(b))continue;
+        let d=2;while(d*d<=b && b%d)d++;
+        if(d*d>b)continue;
+        for(const a of products){
+          let k=category(a,b);
+          if(k===2 && gcd(a,b)>=10)k=4;
+          pools[k][Number(b>=100)].push([a,b]);
+        }
+      }
+      const slots=[];
+      [7,6,5,4,8].forEach((n,k)=>{for(let j=0;j<n;j++)slots.push(k)});
+      shuffle(slots);
+      pools.forEach(group=>group.forEach(shuffle));
+      slots.forEach((k,i)=>{
+        const pair=pools[k][Number(i<10)].pop();
+        out.push(i<5 || (i>=10 && i<20)?pair.reverse():pair);
+      });
+    }else{
+      const pools=[[],[],[],[]];
+      products.forEach((a,i)=>products.slice(i+1).forEach(b=>pools[category(a,b)].push(Math.random()<.5?[a,b]:[b,a])));
+      const quota=id==='約分1'?[8,10,7,5]:[6,9,10,5];
+      pools.forEach((p,i)=>out=out.concat(shuffle(p).slice(0,quota[i])));
+    }
+    return shuffle(out);
+  }
+  function sign(l){return l.id==='約分1'?'最大<br>公約数':l.op==='約分'?'÷':l.op}
+  function answer(a,b,l){return l.id==='約分1'?{text:gcd(a,b),isFraction:false}:computeCell(a,b,sign(l))}
+  function expression(a,b,l){return l.id==='約分1'?'('+a+', '+b+') ＝':a+' '+sign(l)+' '+b+' ＝'}
+  function instruction(l){
+    if(l.id==='約分1')return '2数の最大公約数を書く（互いに素なら1）';
+    if(l.op==='約分')return '整数か既約分数で答える';
+    return '';
+  }
+
+
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    document.getElementById('tab-' + tabName).classList.add('active');
+  }
+
+  function selectOp(op) {
+    selectedOp = op;
+    document.querySelectorAll('#op-btn-group .choice-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.op === op);
+    });
+
+    const levelSection = document.getElementById('level-selector-section');
+    const customBox = document.getElementById('custom-range-box');
+
+    if (op === 'カスタム') {
+      selectedLevelId = 'カスタム';
+      levelSection.style.display = 'none';
+      customBox.classList.add('visible');
+    syncFormat();
+      updateLevelDetail();
+      generateSheets();
+    } else {
+      levelSection.style.display = 'block';
+      customBox.classList.remove('visible');
+      const opLevels = LEVELS.filter(l => l.op === op);
+      if (!opLevels.some(l => l.id === selectedLevelId)) {
+        selectedLevelId = opLevels[0].id;
+      }
+      renderLevelButtons();
+    syncFormat();
+      updateLevelDetail();
+      generateSheets();
+    }
+  }
+
+  function renderLevelButtons() {
+    const group = document.getElementById('level-btn-group');
+    const opLevels = LEVELS.filter(l => l.op === selectedOp);
+    group.innerHTML = opLevels.map(l => `
+      <button type="button" class="choice-btn ${l.id === selectedLevelId ? 'active' : ''}" onclick="selectLevel('${l.id}')">
+        ${l.levelNum}
+      </button>
+    `).join('');
+  }
+
+  function selectLevel(levelId) {
+    selectedLevelId = levelId;
+    renderLevelButtons();
+    syncFormat();
+    updateLevelDetail();
+    generateSheets();
+  }
+
+  function formatKangoLevel(cfg) {
+    if (!cfg || cfg.levelNum === 'カスタム') return 'カスタム';
+    const kango = KANGO_OP_NAMES[cfg.op] || cfg.op;
+    return `${kango}レベル${cfg.levelNum}`;
+  }
+
+  function updateLevelDetail() {
+    const detailBox = document.getElementById('level-detail-box');
+    if (selectedOp === 'カスタム') {
+      detailBox.innerHTML = `選択中：<strong>カスタム</strong>（自由設定 / 目標タイム：∞）`;
+    } else {
+      const cfg = LEVELS.find(l => l.id === selectedLevelId);
+      if (cfg) {
+        detailBox.innerHTML = `選択中：<strong>${formatKangoLevel(cfg)}</strong> ／ 目的：${cfg.goal} ／ 目標タイム：<strong>${formulaMode?computeFormulaTargetTime(cfg.time,cfg.isDirectFormulaTime):cfg.time}</strong>`;
+      }
+    }
+  }
+
+  const COURSE_MENUS = {
+    "小学生": ["＋1", "＋2", "＋3", "ー1", "ー2", "ー3", "×1", "×2", "÷1", "÷2", "約分1", "約分2"],
+    "中１": ["＋1", "＋2", "＋3", "＋4", "ー1", "ー2", "ー3", "ー4", "ー5", "ー6", "×1", "×2", "×3", "÷1", "÷2", "÷3", "約分1", "約分2"],
+    "中２": ["＋1", "＋2", "＋3", "＋4", "ー1", "ー2", "ー3", "ー4", "ー5", "ー6", "×1", "×2", "×3", "×4", "÷1", "÷2", "÷3", "約分1", "約分2", "約分3"],
+    "中３": ["＋1", "＋2", "＋3", "＋4", "ー1", "ー2", "ー3", "ー4", "ー5", "ー6", "×1", "×2", "×3", "×4", "÷1", "÷2", "÷3", "約分1", "約分2", "約分3"]
+  };
+
+  function adjustCount(inputId, delta) {
+    const el = document.getElementById(inputId);
+    const min = parseInt(el.min, 10) || 1;
+    const max = parseInt(el.max, 10) || 99;
+    const current = parseInt(el.value, 10) || 1;
+    el.value = Math.min(max, Math.max(min, current + delta));
+    generateSheets();
+  }
+
+  function setCountValue(inputId, val) {
+    document.getElementById(inputId).value = val;
+    generateSheets();
+  }
+
+  function applySharedCopyCount(val) {
+    const clamped = Math.min(50, Math.max(1, parseInt(val, 10) || 1));
+    document.getElementById('copy-count').value = clamped;
+
+    generateSheets();
+
+  }
+
+  function adjustSharedCopyCount(delta) {
+    const current = parseInt(document.getElementById('copy-count').value, 10) || 1;
+    applySharedCopyCount(current + delta);
+  }
+
+  function setSharedCopyCount(val) {
+    applySharedCopyCount(val);
+  }
+
+  function syncCopyCountFrom(sourceId) {
+    const val = document.getElementById(sourceId).value;
+    applySharedCopyCount(val);
+  }
+
+  function selectCourse(course) {
+    selectedCourse = (selectedCourse === course) ? "" : course;
+    document.querySelectorAll('.course-select-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.course === selectedCourse);
+    });
+    renderRoadmap();
+  }
+
+  function clearSinglePrintState() {
+    document.body.classList.remove('print-single-record');
+    document.querySelectorAll('.print-target-sheet').forEach(el => {
+      el.classList.remove('print-target-sheet');
+    });
+  }
+
+  function printSingleRecordSheet(sheetId) {
+    clearSinglePrintState();
+    const target = document.getElementById(sheetId);
+    if (!target) return;
+    document.body.classList.add('print-single-record');
+    target.classList.add('print-target-sheet');
+    window.print();
+  }
+
+  function printAllRecordSheets() {
+    clearSinglePrintState();
+    window.print();
+  }
+
+  function resetAllPrintStatesToDefault() {
+    printQueue = [];
+    document.getElementById('set-count').value = 1;
+
+    document.getElementById('copy-count').value = 1;
+
+
+    selectedOp = "＋";
+    selectedLevelId = "＋1";
+    document.querySelectorAll('#op-btn-group .choice-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.op === "＋");
+    });
+    document.getElementById('level-selector-section').style.display = 'block';
+    document.getElementById('custom-range-box').classList.remove('visible');
+    renderLevelButtons();
+    syncFormat();
+    updateLevelDetail();
+
+
+
+    renderAllPrintLists();
+    generateSheets();
+
+  }
+
+  window.addEventListener('afterprint', () => {
+    clearSinglePrintState();
+    const generatorTab = document.getElementById('tab-generator');
+    if (generatorTab && generatorTab.classList.contains('active')) {
+      resetAllPrintStatesToDefault();
+    }
+  });
+
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b !== 0) {
+      let t = b;
+      b = a % b;
+      a = t;
+    }
+    return a;
+  }
+
+  // 範囲内の乱数配列（10個）を生成。範囲が10以上ある場合は重複を極力避ける
+  function generateNumbers(min, max, count = 10) {
+    min = Math.ceil(min);
+    max = Math.floor(max);
+    if (min > max) [min, max] = [max, min];
+    const pool = [];
+    for (let i = min; i <= max; i++) {
+      pool.push(i);
+    }
+    const result = [];
+    if (pool.length >= count) {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, count);
+    } else {
+      while (result.length < count) {
+        const copy = [...pool];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        for (const n of copy) {
+          if (result.length < count) result.push(n);
+        }
+      }
+      return result;
+    }
+  }
+
+  // 計算ロジック（割り算は既約分数または整数表示）
+  function computeCell(rowVal, colVal, op) {
+    if (op === '＋') return { text: String(rowVal + colVal), isFraction: false };
+    if (op === 'ー') return { text: String(rowVal - colVal), isFraction: false };
+    if (op === '×') return { text: String(rowVal * colVal), isFraction: false };
+    if (op === '÷') {
+      if (colVal === 0) return { text: 'Error', isFraction: false };
+      const g = gcd(rowVal, colVal);
+      const num = rowVal / g;
+      const den = colVal / g;
+      if (den === 1) {
+        return { text: String(num), isFraction: false };
+      }
+      return { text: `${num}/${den}`, isFraction: true };
+    }
+    return { text: '', isFraction: false };
+  }
+
+  function createGridHTML(config, rows, cols, isAnswer) {
+    let tableRows = `<tr><th class="op-cell" style="font-size:${config.id==='約分1'?'0.82rem':'1.4rem'}">${sign(config)}</th>`;
+    for (let c = 0; c < 10; c++) {
+      tableRows += `<th>${cols[c]}</th>`;
+    }
+    tableRows += `</tr>`;
+
+    for (let r = 0; r < 10; r++) {
+      tableRows += `<tr><th>${rows[r]}</th>`;
+      for (let c = 0; c < 10; c++) {
+        if (isAnswer) {
+          const ans = answer(rows[r],cols[c],config);
+          const cls = ans.isFraction ? 'ans-cell fraction' : 'ans-cell';
+          tableRows += `<td class="${cls}">${ans.text}</td>`;
+        } else {
+          tableRows += `<td></td>`;
+        }
+      }
+      tableRows += `</tr>`;
+    }
+
+    const ansBadge = isAnswer
+      ? `<span class="badge ans-badge">解答（ans.）</span>`
+      : `<span class="badge">問題</span>`;
+
+    const OP_NAMES = { "＋": "足し算", "ー": "引き算", "×": "掛け算", "÷": "割り算" };
+    const opName = OP_NAMES[config.op] || config.op;
+    const titleLabel = (config.levelNum === 'カスタム')
+      ? `${opName} カスタム`
+      : formatKangoLevel(config);
+
+    return `
+      <div class="print-sheet">
+        <div class="sheet-header">
+          <div class="sheet-title-row">
+            ${ansBadge}
+            <strong>${titleLabel}</strong><small style="margin-left:1em">${instruction(config)}</small>
+          </div>
+          <div class="sheet-sub-row">
+            <div>目標：${config.goal}</div>
+            <div>目標タイム：<strong>${config.time}</strong></div>
+          </div>
+        </div>
+        <table class="calc-table">
+          ${tableRows}
+        </table>
+        <div class="student-info-bar">
+          <div class="info-line"><span class="info-label">名前</span>：</div>
+          <div class="info-line"><span class="info-label">日付</span>：　　月　　日</div>
+          <div class="info-line"><span class="info-label">点数</span>：　　　/ 100</div>
+          <div class="info-line"><span class="info-label">タイム</span>：　　分　　秒</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function getCurrentSelectionItem() {
+    const patternCount = Math.max(1, parseInt(document.getElementById('set-count').value, 10) || 1);
+    const answerMode = document.getElementById('answer-mode').value;
+    let config;
+    if (selectedOp === 'カスタム') {
+      config = {
+        id: 'カスタム',
+        levelNum: 'カスタム',
+        op: document.getElementById('custom-op').value,
+        rowMin: parseInt(document.getElementById('row-min').value, 10) || 1,
+        rowMax: parseInt(document.getElementById('row-max').value, 10) || 10,
+        colMin: parseInt(document.getElementById('col-min').value, 10) || 1,
+        colMax: parseInt(document.getElementById('col-max').value, 10) || 10,
+        goal: '自由設定',
+        time: '∞'
+      };
+    } else {
+      const base = LEVELS.find(l => l.id === selectedLevelId);
+      config = Object.assign({}, base);
+    }
+    return { mode: formulaMode?'formula30':'grid100', config, patternCount, answerMode };
+  }
+
+  function addToPrintList() {
+    const item = getCurrentSelectionItem();
+    printQueue.push(item);
+    renderAllPrintLists();
+    generateSheets();
+
+  }
+
+  function removeFromPrintList(idx) {
+    printQueue.splice(idx, 1);
+    renderAllPrintLists();
+    generateSheets();
+
+  }
+
+  function clearPrintList() {
+    printQueue = [];
+    renderAllPrintLists();
+    generateSheets();
+
+  }
+
+  function getAnswerModeInfo(mode) {
+    if (mode === 'with-answer') {
+      return { label: '問題＋解答', pagesPerPattern: 2 };
+    }
+    if (mode === 'two-problems-one-answer') {
+      return { label: '問題2＋解答1', pagesPerPattern: 3 };
+    }
+    return { label: '問題のみ', pagesPerPattern: 1 };
+  }
+
+  const queueAnswerModes = ['with-answer', 'two-problems-one-answer', 'problem-only'];
+
+  function editPrintItem(idx, control) {
+    const item = printQueue[idx];
+    if (!item) return;
+    if (control.type === 'number') {
+      const count = control.valueAsNumber;
+      if (!Number.isInteger(count) || count < 1 || count > 30 || count === item.patternCount) return;
+      item.patternCount = count;
+    } else {
+      if (!queueAnswerModes.includes(control.value) || control.value === item.answerMode) return;
+      item.answerMode = control.value;
+    }
+
+    // 編集中の入力欄を作り直さず、両タブの同じ行に反映する。
+    const pages = item.patternCount * getAnswerModeInfo(item.answerMode).pagesPerPattern;
+    document.querySelectorAll('.print-list-table tbody').forEach(body => {
+      const row = body.rows[idx];
+      const count = row.querySelector('input');
+      if (count !== control) count.value = item.patternCount;
+      row.querySelector('select').value = item.answerMode;
+      row.querySelector('.queue-pages').textContent = pages + '枚';
+    });
+    generateSheets();
+
+  }
+
+  function renderPrintListTo(containerId, clearBtnId) {
+    const container = document.getElementById(containerId);
+    const clearBtn = document.getElementById(clearBtnId);
+    if (!container || !clearBtn) return;
+
+    if (printQueue.length === 0) {
+      clearBtn.style.display = 'none';
+      container.innerHTML = `<div style="font-size: 0.85rem; color: #64748b; padding: 6px 0;">リストは空です（現在は上で選択中の1項目を1セットとして出力します。100マスと式計算（30問）を混ぜて1セットにする場合は「＋ 印刷リスト（1セット）に追加」を押してください）。</div>`;
+      return;
+    }
+    clearBtn.style.display = 'inline-block';
+    const OP_NAMES = { "＋": "足し算", "ー": "引き算", "×": "掛け算", "÷": "割り算" };
+    const rowsHtml = printQueue.map((item, idx) => {
+      const isFormula = item.mode === 'formula30';
+      const typeTag = isFormula
+        ? `<span style="display:inline-block; background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; border-radius:4px; padding:1px 6px; font-size:0.75rem; margin-right:6px;">式計算（30問）</span>`
+        : `<span style="display:inline-block; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:4px; padding:1px 6px; font-size:0.75rem; margin-right:6px;">100マス</span>`;
+      const label = (item.config.levelNum === 'カスタム')
+        ? `${OP_NAMES[item.config.op] || item.config.op} カスタム（${item.config.rowMin}〜${item.config.rowMax} ${isFormula ? item.config.op : '×'} ${item.config.colMin}〜${item.config.colMax}）`
+        : formatKangoLevel(item.config);
+      const modeInfo = getAnswerModeInfo(item.answerMode);
+      const setPages = item.patternCount * modeInfo.pagesPerPattern;
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td style="text-align: left; font-weight: bold;">${typeTag}${label}</td>
+          <td>
+            <input type="number" min="1" max="30" step="1" value="${item.patternCount}"
+              aria-label="${idx + 1}行目のパターン数" oninput="editPrintItem(${idx}, this)"
+              onblur="if (printQueue[${idx}]) this.value = printQueue[${idx}].patternCount"
+              onkeydown="if (event.key === 'Enter') this.blur()">パターン
+          </td>
+          <td>
+            <select aria-label="${idx + 1}行目の解答" onchange="editPrintItem(${idx}, this)">
+              ${queueAnswerModes.map(mode => `<option value="${mode}"${mode === item.answerMode ? ' selected' : ''}>${getAnswerModeInfo(mode).label}</option>`).join('')}
+            </select>
+          </td>
+          <td class="queue-pages">${setPages}枚</td>
+          <td><button type="button" class="del-row-btn" onclick="removeFromPrintList(${idx})">削除</button></td>
+        </tr>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <table class="print-list-table">
+        <thead>
+          <tr>
+            <th style="width: 7%;">順</th>
+            <th style="width: 39%;">メニュー</th>
+            <th style="width: 16%;">パターン数</th>
+            <th style="width: 16%;">解答</th>
+            <th style="width: 12%;">1セット枚数</th>
+            <th style="width: 10%;">操作</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  }
+
+  function renderAllPrintLists() {
+    renderPrintListTo('print-list-container', 'clear-list-btn');
+
+  }
+
+  function buildOneSetSheetsHTML(activeItems) {
+    const oneSetSheets = [];
+    for (const item of activeItems) {
+      const { mode, config, patternCount, answerMode } = item;
+      for (let s = 1; s <= patternCount; s++) {
+        if (mode === 'formula30') {
+          const pairs = generateFormulaPairs(config, 30);
+          oneSetSheets.push(createFormulaSheetHTML(config, pairs, false));
+          if (answerMode === 'two-problems-one-answer') {
+            oneSetSheets.push(createFormulaSheetHTML(config, pairs, false));
+            oneSetSheets.push(createFormulaSheetHTML(config, pairs, true));
+          } else if (answerMode === 'with-answer') {
+            oneSetSheets.push(createFormulaSheetHTML(config, pairs, true));
+          }
+        } else {
+          const [rows,cols]=config.op==='約分'?fractionAxes(config.id):
+            [generateNumbers(config.rowMin,config.rowMax),generateNumbers(config.colMin,config.colMax)];
+          oneSetSheets.push(createGridHTML(config, rows, cols, false));
+          if (answerMode === 'two-problems-one-answer') {
+            oneSetSheets.push(createGridHTML(config, rows, cols, false));
+            oneSetSheets.push(createGridHTML(config, rows, cols, true));
+          } else if (answerMode === 'with-answer') {
+            oneSetSheets.push(createGridHTML(config, rows, cols, true));
+          }
+        }
+      }
+    }
+    return oneSetSheets;
+  }
+
+  function generateSheets() {
+    const copyCount = Math.max(1, parseInt(document.getElementById('copy-count').value, 10) || 1);
+    const activeItems = printQueue.length > 0 ? printQueue : [getCurrentSelectionItem()];
+
+    const oneSetSheets = buildOneSetSheetsHTML(activeItems);
+    const container = document.getElementById('sheets-container');
+    const oneSetHtml = oneSetSheets.join('');
+    let fullHtml = '';
+    for (let c = 1; c <= copyCount; c++) {
+      fullHtml += oneSetHtml;
+    }
+    container.innerHTML = fullHtml;
+
+    const totalInfo = document.getElementById('total-pages-info');
+    if (totalInfo) {
+      const oneSetPages = oneSetSheets.length;
+      const totalPages = oneSetPages * copyCount;
+      const queueTag = printQueue.length > 0 ? '【印刷リスト有効】 ' : '';
+      totalInfo.textContent = `${queueTag}1セット ${oneSetPages}枚 × ${copyCount}部 ＝ 合計 ${totalPages}枚`;
+    }
+  }
+
+  function buildLogRows(start, end) {
+    let rows = '';
+    for (let i = start; i <= end; i++) {
+      rows += `<tr><td>${i}</td><td>　/　</td><td></td><td></td><td></td><td></td></tr>`;
+    }
+    return rows;
+  }
+
+  function renderRoadmap() {
+    const roadmapTbody = document.getElementById('roadmap-tbody');
+    const targetIds = selectedCourse ? (COURSE_MENUS[selectedCourse] || []) : null;
+    roadmapTbody.innerHTML = LEVELS.map(l => {
+      let rowClass = "";
+      if (targetIds) {
+        rowClass = targetIds.includes(l.id) ? "course-target" : "course-excluded";
+      }
+      return `
+        <tr class="${rowClass}">
+          <td>${l.op}</td>
+          <td><strong>${l.levelNum}</strong></td>
+          <td class="left">${l.goal}</td>
+          <td>${l.time}</td>
+          <td>　/　</td>
+          <td></td>
+          <td></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderSpecTable() {
+    const specTbody = document.getElementById('spec-tbody');
+    const rows = [];
+    for (const l of LEVELS) {
+
+      rows.push(`
+        <tr>
+          <td><strong>${l.levelNum}</strong></td>
+          <td>${l.op}</td>
+          ${l.op==='約分'?'<td colspan="2">'+(l.id==='約分3'?'九九の積と、それ以外の合成数（10〜150）':'九九の積同士')+'</td>':l.id==='÷1'?'<td colspan="2">九九の逆演算（除数・商ともに2〜9）</td>':'<td>'+l.rowMin+' 〜 '+l.rowMax+'</td><td>'+l.colMin+' 〜 '+l.colMax+'</td>'}
+          <td class="left">${l.goal}</td>
+          <td>${l.isDirectFormulaTime?'—':l.time}</td>
+          <td>${computeFormulaTargetTime(l.time, l.isDirectFormulaTime)}</td>
+        </tr>
+      `);
+    }
+    specTbody.innerHTML = rows.join('');
+  }
+
+  function renderAdminTable() {
+    const adminTbody = document.getElementById('admin-tbody');
+    const dis = isAdminLocked ? 'disabled' : '';
+    adminTbody.innerHTML = LEVELS.map((l, idx) => `
+      <tr>
+        <td>${l.op}</td>
+        <td><strong>${l.levelNum}</strong></td>
+        <td>
+          <input type="number" class="num-input" ${l.op==="約分"||l.id==="÷1"?"disabled":""} value="${l.rowMin}" ${dis} onchange="updateLevelField(${idx}, 'rowMin', this.value)">
+          〜
+          <input type="number" class="num-input" ${l.op==="約分"||l.id==="÷1"?"disabled":""} value="${l.rowMax}" ${dis} onchange="updateLevelField(${idx}, 'rowMax', this.value)">
+        </td>
+        <td>
+          <input type="number" class="num-input" ${l.op==="約分"||l.id==="÷1"?"disabled":""} value="${l.colMin}" ${dis} onchange="updateLevelField(${idx}, 'colMin', this.value)">
+          〜
+          <input type="number" class="num-input" ${l.op==="約分"||l.id==="÷1"?"disabled":""} value="${l.colMax}" ${dis} onchange="updateLevelField(${idx}, 'colMax', this.value)">
+        </td>
+        <td>
+          <input type="text" class="goal-input" value="${l.goal}" ${dis} onchange="updateLevelField(${idx}, 'goal', this.value)">
+        </td>
+        <td>
+          <input type="text" class="time-input" value="${l.time}" ${dis} onchange="updateLevelField(${idx}, 'time', this.value)">
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function toggleAdminLock() {
+    isAdminLocked = !isAdminLocked;
+    const statusEl = document.getElementById('admin-lock-status');
+    const btnEl = document.getElementById('admin-lock-btn');
+    const resetBtn = document.getElementById('admin-reset-btn');
+    if (isAdminLocked) {
+      statusEl.textContent = '状態：ロック中（編集するにはロックを解除してください）';
+      btnEl.textContent = 'ロックを解除する';
+      btnEl.className = 'btn btn-primary';
+      resetBtn.disabled = true;
+    } else {
+      statusEl.textContent = '状態：ロック解除中（編集できます・終わったらロックしてください）';
+      btnEl.textContent = 'ロックをかける';
+      btnEl.className = 'btn btn-secondary';
+      resetBtn.disabled = false;
+    }
+    renderAdminTable();
+  }
+
+  function updateLevelField(idx, field, val) {
+    if (isAdminLocked) return;
+    const prev=Object.assign({},LEVELS[idx]);
+    if(field==='goal'||field==='time')val=val.replace(/&/g,'＆').replace(/</g,'＜').replace(/>/g,'＞').replace(/"/g,'”');
+    if (field === 'rowMin' || field === 'rowMax' || field === 'colMin' || field === 'colMax') {
+      LEVELS[idx][field] = parseInt(val, 10) || 1;
+    } else {
+      LEVELS[idx][field] = val;
+    }
+    const l=LEVELS[idx];
+    if(!['goal','time'].includes(field) && (l[field]<1||l[field]>999||l.rowMin>l.rowMax||l.colMin>l.colMax||(l.op==='÷' && !divisionPairs(l)))){
+      LEVELS[idx]=prev;renderAdminTable();alert('範囲を確認してください。割り算では各除数から均等に30問を作れる範囲が必要です。');return;
+    }
+    printQueue.forEach(item=>{const live=LEVELS.find(l=>l.id===item.config.id);if(live)item.config=Object.assign({},live)});
+    saveLevels();
+    renderRoadmap();
+    renderSpecTable();
+    updateLevelDetail();
+    generateSheets();
+
+
+  }
+
+  function resetAdminLevels() {
+    if (isAdminLocked) return;
+    LEVELS = JSON.parse(JSON.stringify(DEFAULT_LEVELS));
+    printQueue.forEach(item=>{const live=LEVELS.find(l=>l.id===item.config.id);if(live)item.config=Object.assign({},live)});
+    saveLevels();
+    renderAdminTable();
+    renderRoadmap();
+    renderSpecTable();
+    updateLevelDetail();
+    generateSheets();
+
+
+  }
+
+  function initStaticTables() {
+    // 記録表のロードマップ生成（学年目安列なし）
+    renderRoadmap();
+
+    // 日々の挑戦ログ（1〜20、21〜80、81〜140）
+    document.getElementById('log-tbody-1-10').innerHTML = buildLogRows(1, 10);
+    document.getElementById('log-tbody-11-20').innerHTML = buildLogRows(11, 20);
+    document.getElementById('log-tbody-21-50').innerHTML = buildLogRows(21, 50);
+    document.getElementById('log-tbody-51-80').innerHTML = buildLogRows(51, 80);
+    document.getElementById('log-tbody-81-110').innerHTML = buildLogRows(81, 110);
+    document.getElementById('log-tbody-111-140').innerHTML = buildLogRows(111, 140);
+
+    // ガイドタブの仕様一覧（学年目安列なし）
+    renderSpecTable();
+
+    // 管理者設定テーブル
+    renderAdminTable();
+  }
+
+  /* === 式計算（30問・A4縦）用ロジック === */
+
+  function computeFormulaTargetTime(timeStr, isDirect = false) {
+    if (!timeStr || timeStr === '∞') return '∞';
+    if (isDirect) return timeStr;
+    let totalSeconds = 0;
+    const minMatch = timeStr.match(/(\d+)\s*分/);
+    const secMatch = timeStr.match(/(\d+)\s*秒/);
+    if (minMatch) totalSeconds += parseInt(minMatch[1], 10) * 60;
+    if (secMatch) totalSeconds += parseInt(secMatch[1], 10);
+    if (!minMatch && !secMatch) {
+      const numOnly = parseInt(timeStr, 10);
+      if (!isNaN(numOnly)) totalSeconds = numOnly;
+    }
+    if (totalSeconds <= 0) return timeStr;
+
+    // 100問の目標タイムの40%を10秒単位で切り上げ
+    const raw40 = Math.round(totalSeconds * 0.4 * 1000) / 1000;
+    const roundedSec = Math.ceil(raw40 / 10) * 10;
+    const mins = Math.floor(roundedSec / 60);
+    const secs = roundedSec % 60;
+    if (mins > 0 && secs > 0) {
+      return `${mins}分${secs}秒`;
+    } else if (mins > 0) {
+      return `${mins}分00秒`;
+    } else {
+      return `${secs}秒`;
+    }
+  }
+
+
+  function generateFormulaPairs(config, count = 30) {
+    if(config.op==='約分')return fractionPairs(config.id);
+    if(config.op==='÷' && config.id!=='カスタム')return divisionPairs(config);
+    let rMin = Math.ceil(config.rowMin);
+    let rMax = Math.floor(config.rowMax);
+    if (rMin > rMax) [rMin, rMax] = [rMax, rMin];
+
+    let cMin = Math.ceil(config.colMin);
+    let cMax = Math.floor(config.colMax);
+    if (cMin > cMax) [cMin, cMax] = [cMax, cMin];
+
+    const allPairs = [];
+    {
+      for (let r = rMin; r <= rMax; r++) {
+        for (let c = cMin; c <= cMax; c++) {
+          // 30問形式では各レベルのねらい（繰り上がり・繰り下がり等）に沿ったペアを優先抽出する
+          if (config.id === '＋1' && (r + c < 10)) continue;
+          if (config.id === '＋2' && ((r % 10) + c < 10)) continue;
+          if (config.id==='＋4' && r+c<100)continue;
+          if (config.id==='ー1' && r-c>=10)continue;
+          if (['ー2','ー3'].includes(config.id) && r%10>=c%10)continue;
+          if (config.id==='ー4' && r>=c)continue;
+          if (['ー5','ー6'].includes(config.id) && r>=c && r%10>=c%10)continue;
+          allPairs.push([r, c]);
+        }
+      }
+    }
+
+    // 管理者設定で極端な範囲に変更されて条件を満たすペアが空になった場合のフォールバック
+    if (allPairs.length === 0) {
+      for (let r = rMin; r <= rMax; r++) {
+        for (let c = cMin; c <= cMax; c++) {
+          allPairs.push([r, c]);
+        }
+      }
+    }
+
+    const result = [];
+    while (result.length < count) {
+      const pool = allPairs.slice();
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      for (const pair of pool) {
+        if (result.length < count) {
+          result.push(pair);
+        } else {
+          break;
+        }
+      }
+    }
+    return result;
+  }
+
+  function createFormulaSheetHTML(config, pairs, isAnswer) {
+    let colsHtml = '';
+    for (let colIdx = 0; colIdx < 2; colIdx++) {
+      let itemsHtml = '';
+      for (let rowIdx = 0; rowIdx < 15; rowIdx++) {
+        const idx = colIdx * 15 + rowIdx;
+        const [a, b] = pairs[idx];
+        let ansHtml = '';
+        if (isAnswer) {
+          const ans = answer(a,b,config);
+          const cls = ans.isFraction ? 'formula-ans fraction' : 'formula-ans';
+          ansHtml = `<span class="${cls}">${ans.text}</span>`;
+        }
+        itemsHtml += `
+          <div class="formula-item">
+            <span class="formula-num">(${idx + 1})</span>
+            <span class="formula-expr">${expression(a,b,config)}</span>
+            ${ansHtml}
+          </div>
+        `;
+      }
+      colsHtml += `<div class="formula-col">${itemsHtml}</div>`;
+    }
+
+    const ansBadge = isAnswer
+      ? `<span class="badge ans-badge">解答（ans.）</span>`
+      : `<span class="badge">問題（30問）</span>`;
+
+    const OP_NAMES = { "＋": "足し算", "ー": "引き算", "×": "掛け算", "÷": "割り算" };
+    const opName = OP_NAMES[config.op] || config.op;
+    const titleLabel = (config.levelNum === 'カスタム')
+      ? `${opName} カスタム`
+      : formatKangoLevel(config);
+
+    return `
+      <div class="print-sheet">
+        <div class="sheet-header">
+          <div class="sheet-title-row">
+            ${ansBadge}
+            <strong>${titleLabel}</strong><small style="margin-left:1em">${instruction(config)}</small>
+          </div>
+          <div class="sheet-sub-row">
+            <div>目標：${config.goal}</div>
+            <div>目標タイム：<strong>${computeFormulaTargetTime(config.time, config.isDirectFormulaTime)}（30問）</strong></div>
+          </div>
+        </div>
+        <div class="formula-grid">
+          ${colsHtml}
+        </div>
+        <div class="student-info-bar">
+          <div class="info-line"><span class="info-label">名前</span>：</div>
+          <div class="info-line"><span class="info-label">日付</span>：　　月　　日</div>
+          <div class="info-line"><span class="info-label">点数</span>：　　　/ 30</div>
+          <div class="info-line"><span class="info-label">タイム</span>：　　分　　秒</div>
+        </div>
+      </div>
+    `;
+  }
+
+
+  // 初期化
+  initStaticTables();
+  renderLevelButtons();
+    syncFormat();
+  updateLevelDetail();
+  renderAllPrintLists();
+  generateSheets();
+
+
+</script>
+
+<div id="tour-shade" aria-hidden="true"></div>
+<section id="tour-panel" role="region" aria-labelledby="tour-title" aria-describedby="tour-text" tabindex="-1">
+  <header><strong id="tour-title"></strong><span id="tour-progress"></span></header>
+  <progress max="8" value="1" aria-label="ガイドの進捗"></progress>
+  <p id="tour-text"></p>
+  <footer>
+    <button type="button" class="mini-btn" id="tour-back">戻る</button>
+    <button type="button" class="mini-btn" id="tour-skip">スキップ</button>
+    <button type="button" class="mini-btn" id="tour-end">ガイド終了</button>
+    <button type="button" class="mini-btn" id="tour-next">次へ</button>
+  </footer>
+</section>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const panel = byId('tour-panel');
+  const start = byId('tour-start');
+  const blocked = [];
+  let tab, prefix, target, step;
+  const field = name => byId(prefix + name);
+
+  const shade = byId('tour-shade');
+  let motionFrame = 0;
+
+  function stopMotion() {
+    cancelAnimationFrame(motionFrame);
+    shade.classList.remove('moving');
+    shade.removeAttribute('style');
+  }
+
+  function release() {
+    stopMotion();
+    if (target) target.classList.remove('tour-focus');
+    target = null;
+    while (blocked.length) blocked.pop().inert = false;
+  }
+
+  function finish() {
+    release();
+    document.body.classList.remove('tour-running');
+    start.focus({preventScroll: true});
+  }
+
+  function positionTarget(from) {
+    if (!target) return;
+    stopMotion();
+    const rect = target.getBoundingClientRect();
+    const space = panel.getBoundingClientRect().top;
+    const top = Math.max(14, (space - rect.height) / 2);
+    const x = window.scrollX;
+    const y = window.scrollY;
+    const dx = rect.left < 0 ? Math.max(-x, rect.left - 16) : 0;
+    const dy = Math.max(-y, Math.min(rect.top - top,
+      document.documentElement.scrollHeight - window.innerHeight - y));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.scrollTo(x + dx, y + dy);
+      return;
+    }
+    if (!from && !dx && !dy) return;
+
+    // 枠を先に動かし、少し遅れてスクロールする。中央から中央への移動も見えるようにする。
+    const origin = from || rect;
+    const startTime = performance.now();
+    const duration = Math.min(650, 420 + Math.abs(dy) * 0.25);
+    const ease = t => t * t * (3 - 2 * t);
+    shade.classList.add('moving');
+    function animate(now) {
+      const t = Math.min(1, Math.max(0, (now - startTime) / duration));
+      const scroll = ease(Math.max(0, (t - 0.14) / 0.86));
+      window.scrollTo(x + dx * scroll, y + dy * scroll);
+      if (t === 1) {
+        stopMotion();
+        return;
+      }
+      const move = ease(Math.min(1, t / 0.86));
+      const mix = key => origin[key] + (rect[key] - origin[key]) * move;
+      shade.style.left = (mix('left') + x - window.scrollX) + 'px';
+      shade.style.top = (mix('top') + y - window.scrollY) + 'px';
+      shade.style.width = mix('width') + 'px';
+      shade.style.height = mix('height') + 'px';
+      motionFrame = requestAnimationFrame(animate);
+    }
+    animate(startTime);
+  }
+
+  function show(index) {
+    if (index === 8) return finish();
+    const from = target && (shade.classList.contains('moving') ? shade : target).getBoundingClientRect();
+    release();
+    step = index;
+    const custom = field('custom-range-box').classList.contains('visible');
+    const queued = printQueue.length > 0;
+    const steps = [
+      [field('op-btn-group').closest('.selector-section'), '演算子を選ぶ',
+       '練習したい計算を選んでください。数の範囲を自分で決める場合は「カスタム」を選びます。'],
+      custom
+        ? [field('custom-range-box'), '出題範囲を決める',
+           '演算子と、' + (prefix ? '左の数・右の数' : '行・列') + 'の範囲を指定して「次へ」を押してください。']
+        : [field('level-selector-section'), 'レベルを選ぶ',
+           '生徒に取り組んでほしいレベルの数字を押してください。'],
+      [byId('mode-selector'),'出題形式を選ぶ','100マスか式計算（30問）を選びます。割り算と約分レベル3は30問専用です。選択済みなら「次へ」を押してください。'],
+      [field('set-count').closest('.selector-section'), '作成パターン数を決める',
+       '内容の異なる問題を何種類作るか指定してください。例えば「3パターン」なら別々の問題が3種類できます。設定したら「次へ」を押します。'],
+      [field('answer-mode').parentElement, '解答の表示を選ぶ',
+       '問題と解答の組み合わせを選びます。「問題2部と解答1部」は同じ問題を2枚印刷します。今の設定でよければ「次へ」を押してください。'],
+      [tab.querySelector('.control-card .btn-secondary'), '印刷リストに追加する',
+       queued ? 'すでに印刷リストがあります。今回の設定も印刷するには「追加」を押してください。「スキップ」すると登録済みの内容だけを印刷します。'
+              : '「追加」を押すと今の設定が登録されます。100マスと式計算（30問）もまとめられます。今回の設定だけなら「スキップ」でも印刷できます。'],
+      [field('copy-count').closest('.selector-section'), '作成部数を決める',
+       '同じセットを何部印刷するか指定してください。例えば、同じ教材を5人に配るなら「5部」を選んで「次へ」を押します。'],
+      [field('total-pages-info').parentElement, '合計枚数を確認して印刷する',
+       '「このページを印刷（A4）」を押すと印刷画面が開きます。練習だけなら「ガイド終了」で閉じてください。']
+    ];
+    const [element, title, text] = steps[index];
+    target = element;
+    byId('tour-title').textContent = title;
+    byId('tour-text').textContent = text;
+    byId('tour-progress').textContent = (step + 1) + ' / 8';
+    panel.querySelector('progress').value = step + 1;
+    byId('tour-back').disabled = step === 0;
+    byId('tour-next').hidden = !([2, 3, 4, 6].includes(step) || (step === 1 && custom));
+    document.body.classList.add('tour-running');
+    target.classList.add('tour-focus');
+    panel.focus({preventScroll: true});
+    panel.scrollTop = 0;
+    // 対象とガイド以外へのクリック・キー操作を止める。
+    for (let node = target; node !== document.body; node = node.parentElement) {
+      for (const el of node.parentElement.children) {
+        if (el !== node && el !== panel && el.id !== 'tour-shade' && !el.inert) {
+          el.inert = true;
+          blocked.push(el);
+        }
+      }
+    }
+    positionTarget(from);
+  }
+
+  start.onclick = () => {
+
+      tab = byId('tab-generator');
+      prefix = '';
+      if (!tab.classList.contains('active')) document.querySelector('.tab-btn').click();
+
+    show(0);
+  };
+  byId('tour-back').onclick = () => show(step - 1);
+  byId('tour-next').onclick = byId('tour-skip').onclick = () => show(step + 1);
+  byId('tour-end').onclick = finish;
+  document.addEventListener('click', event => {
+    if (!target || !event.composedPath().includes(target)) return;
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (step === 7) finish();
+    else if ([0,1,2,5].includes(step)) show(step+1);
+  });
+  document.addEventListener('change', event => {
+    if(target && step===4 && event.target===field('answer-mode'))show(5);
+  });
+  document.addEventListener('keydown', event => {
+    if (target && event.key === 'Escape') finish();
+  });
+  window.addEventListener('resize', () => positionTarget());
+  window.addEventListener('beforeprint', () => { if (target) finish(); });
+})();
+</script>
+</body>
+</html>
